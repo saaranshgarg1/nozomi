@@ -286,6 +286,9 @@ Field { side: 3.0, name: "north" } 15.0
   `<T: Default>` it is called on the type: `T.default`.
 - Two traits can give a type a method of the same name. Then `kettle.level` is an error, and
   `Heat.level kettle` says which one is meant. A method of the type itself comes before both.
+- A trait can have an associated type: `trait Named` with `type Tag: Display` and
+  `val tag : &self -> Self.Tag`. Each `impl` says `type Tag = u32`, and `N.Tag` names it
+  for `<N: Named>`.
 - A variant is written with its dot, `.Point`, or with its type, `Shape.Point`. Its
   values follow it as in a call, without commas. In a pattern, `Shape.Point` also says
   that the value is a `Shape`.

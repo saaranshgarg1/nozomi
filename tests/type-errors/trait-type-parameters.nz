@@ -1,0 +1,13 @@
+trait Named<T>
+  val name : &self -> String
+
+impl Named<u32> for bool
+  let name &self = "a"
+
+trait Shout
+  val shout : &self -> String
+
+impl<T> Shout for T
+  let shout &self = "a"
+
+let main () = print true.name

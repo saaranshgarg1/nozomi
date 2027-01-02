@@ -669,9 +669,17 @@ impl Parser<'_> {
 
     pub(super) fn impl_item(&mut self, start: usize) -> PResult<Stmt> {
         self.bump(); // impl
+        let generics_at = self.at_p(Punct::Lt).then(|| self.peek().span.start);
         let bounds = self.generic_params()?;
+        let bounds_at = generics_at.map(|from| self.span_from(from));
         let first = self.ty()?;
         let (trait_name, ty) = if self.eat_kw(Keyword::For) { (Some(first), self.ty()?) } else { (None, first) };
+
+        if let Some(at) = bounds_at.filter(|_| is_param_type(&ty, &bounds)) {
+            let help = "write each type that has it, as in `impl Shout for bool`";
+            self.mistake(at, "an `impl` is not for a type parameter", help, Vec::new());
+        }
+
         let braces = self.no_braces("impl", "`let area &self = …`");
         self.no_equals("impl");
         let items = self.item_block();
@@ -683,7 +691,15 @@ impl Parser<'_> {
         self.bump(); // trait
         let errors = self.errors.len();
         let name = self.ident()?;
-        self.generic_names()?;
+        let generics_at = self.at_p(Punct::Lt).then(|| self.peek().span.start);
+        self.generic_params()?;
+
+        if let Some(from) = generics_at {
+            let at = self.span_from(from);
+            let help = "write `type Item` in it, and each `impl` says what it is: `type Item = u32`";
+            self.mistake(at, "a trait has no type parameters", help, Vec::new());
+        }
+
         let at = self.peek().span.clone();
         let Bound { traits: supers, items: given, .. } = self.trait_list()?;
 
@@ -1221,4 +1237,9 @@ fn without_type(text: &str) -> &str {
     let is_number = text.trim_start_matches('-').starts_with(|c: char| c.is_ascii_digit()) && !text.contains('x');
     let of = crate::ast::NUMBER_TYPES.iter().find_map(|t| text.strip_suffix(t)).filter(|_| is_number);
     of.map_or(text, |number| number.trim_end_matches('_'))
+}
+
+/// `impl<T> Shout for T`: the type it is for is one of its own parameters, not a type.
+fn is_param_type(ty: &Type, bounds: &[Bound]) -> bool {
+    matches!(ty, Type::Path { segments, args } if args.is_empty() && segments.len() == 1 && bounds.iter().any(|b| b.param == segments[0]))
 }

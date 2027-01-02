@@ -1,0 +1,2 @@
+error[syntax]: a trait has no type parameters
+error[syntax]: an `impl` is not for a type parameter
